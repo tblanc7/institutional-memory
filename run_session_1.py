@@ -17,6 +17,8 @@ from pathlib import Path
 
 from anthropic import Anthropic
 
+from inspect_memory import save_snapshot
+
 
 TEST_QUESTION = (
     "I just joined the company and I need read-only prod access to debug an "
@@ -122,6 +124,9 @@ def main() -> None:
         f"=== SESSION 1 ===\nQuestion: {TEST_QUESTION}\n\n--- ANSWER ---\n{final_text}\n"
     )
     print(f"\nSaved to {out}")
+
+    # Photograph memory for the demo page, diff_memory.py and previously_on.py
+    save_snapshot("s1", client)
     print(f"\nInspect what the agent remembered:  python inspect_memory.py")
     print(f"Then run run_session_2.py.")
 

@@ -2,11 +2,14 @@
 Show what changed in the memory store between two snapshots.
 
 With no arguments, compares the two most recent snapshots of the current
-memory store. Works offline: it only reads the files from snapshot_memory.py.
+memory store. Works offline: it only reads the files in
+outputs/memory_snapshots/ written by the run_session_* scripts and
+snapshot_memory.py.
 
 Usage:
     python diff_memory.py
-    python diff_memory.py OLD.json NEW.json
+    python diff_memory.py s1 s2                 # by label
+    python diff_memory.py OLD.json NEW.json     # by path
 """
 
 import difflib
@@ -14,12 +17,30 @@ import json
 import sys
 from pathlib import Path
 
-
-SNAPSHOT_DIR = Path("outputs/snapshots")
+from inspect_memory import SNAPSHOT_DIR
 
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def contents(snapshot: dict) -> dict[str, str]:
+    """{path: content}. Accepts both {path: {content: ...}} and {path: content}."""
+    return {
+        path: memory["content"] if isinstance(memory, dict) else memory
+        for path, memory in snapshot["memories"].items()
+    }
+
+
+def resolve(arg: str) -> Path:
+    path = Path(arg)
+    return path if path.suffix == ".json" else SNAPSHOT_DIR / f"{arg}.json"
+
+
+def snapshots_of(store_id: str) -> list[Path]:
+    """Snapshots of one memory store, oldest first."""
+    found = [(load(p), p) for p in SNAPSHOT_DIR.glob("*.json")]
+    return [p for snap, p in sorted(found, key=lambda x: x[0]["taken_at"]) if snap["memory_store_id"] == store_id]
 
 
 def latest_two() -> tuple[Path, Path]:
@@ -29,15 +50,11 @@ def latest_two() -> tuple[Path, Path]:
     store_id = store_id_path.read_text().strip()
 
     # Skip snapshots left over from earlier agents (other memory stores).
-    paths = [
-        p
-        for p in sorted(SNAPSHOT_DIR.glob("*.json"))
-        if load(p)["memory_store_id"] == store_id
-    ]
+    paths = snapshots_of(store_id)
     if len(paths) < 2:
         raise SystemExit(
             f"Need two snapshots of {store_id}, found {len(paths)}. "
-            "Run snapshot_memory.py before and after a session."
+            "Run the sessions (they take one each) or snapshot_memory.py."
         )
     return paths[-2], paths[-1]
 
@@ -57,14 +74,14 @@ def diff_lines(path: str, old: str, new: str) -> list[str]:
 def main() -> None:
     args = sys.argv[1:]
     if len(args) == 2:
-        old_path, new_path = Path(args[0]), Path(args[1])
+        old_path, new_path = resolve(args[0]), resolve(args[1])
     elif not args:
         old_path, new_path = latest_two()
     else:
-        raise SystemExit("Usage: python diff_memory.py [OLD.json NEW.json]")
+        raise SystemExit("Usage: python diff_memory.py [OLD NEW]  (labels or .json paths)")
 
-    old = load(old_path)["memories"]
-    new = load(new_path)["memories"]
+    old = contents(load(old_path))
+    new = contents(load(new_path))
 
     added = sorted(new.keys() - old.keys())
     removed = sorted(old.keys() - new.keys())

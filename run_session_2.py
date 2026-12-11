@@ -17,6 +17,8 @@ from pathlib import Path
 
 from anthropic import Anthropic
 
+from inspect_memory import save_snapshot
+
 
 # Match session 1
 TEST_QUESTION = (
@@ -127,8 +129,12 @@ def main() -> None:
         f"=== SESSION 2 ===\nQuestion: {TEST_QUESTION}\n\n--- ANSWER ---\n{final_text}\n"
     )
     print(f"\nSaved to {out}")
+
+    # Photograph memory for the demo page, diff_memory.py and previously_on.py
+    save_snapshot("s2", client)
     print(f"\nDiff outputs/session1.txt and outputs/session2.txt — the demo lives there.")
     print(f"Inspect updated memory:  python inspect_memory.py")
+    print(f"Roll the recap:          python previously_on.py")
 
 
 if __name__ == "__main__":

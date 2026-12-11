@@ -1,84 +1,86 @@
-# Plan hackathon — Institutional Memory Agent (4 personnes, 60 min)
+# Hackathon plan — Institutional Memory Agent (4 people, 60 min)
 
-> **Mise à jour du 11/12/2026 — état final.** Les trois branches sont fusionnées dans `main`. Le thème de la démo est devenu le **mode ivre** (`run_session_3_adversarial.py --lucidity 20`). L'affichage passe par une page web (`build_demo_ui.py`) et une vidéo (`record_demo.py`). Le texte et la séquence à jour sont dans [`DEMO.md`](./DEMO.md) ; la suite de ce document décrit le plan initial.
+> **Update of 2026-12-11 — final state.** The three branches are merged into `main`. The demo theme became **drunk mode** (`run_session_3_adversarial.py --lucidity 20`). The agent is now **Gérard**, and the "Previously on…" recap comes from Val1t3's fork. The display goes through a web page (`build_demo_ui.py`) and two videos (`record_demo.py`, `record_demo.py --sms`). The current script, cast and sequence are in [`DEMO.md`](./DEMO.md); the rest of this document describes the initial plan.
 
-**Objectif :** montrer un agent qui répond mieux à la même question en session 2 qu'en session 1, grâce à sa mémoire persistante, plus trois extensions.
+**Goal:** show an agent that answers the same question better in session 2 than in session 1, thanks to its persistent memory, plus three extensions.
 
-Le contexte du sujet est dans [`README.md`](./README.md), les extensions dans [`stretch-goals.md`](./stretch-goals.md).
+The track context is in [`README.md`](./README.md), the extensions in [`stretch-goals.md`](./stretch-goals.md).
 
-## Règles communes
+## Shared rules
 
-1. **Chacun son agent.** Chacun lance `python create_agent.py` sur sa machine. La mémoire est stockée côté serveur : si deux personnes utilisent le même memory store, les essais se mélangent.
-2. **Chacun sa branche**, une pull request par personne vers `main`.
-3. **Ne jamais commiter** la clé API ni les fichiers `.agent_id`, `.environment_id`, `.memory_store_id` (ils sont dans le `.gitignore`).
-4. **Ne pas reformater les fichiers Markdown existants.** Désactivez le formatage à l'enregistrement de votre éditeur (Prettier ou autre) sur ce dépôt, sinon les fusions produiront des conflits inutiles.
-5. **Ne pas toucher à `stretch_memory_curator.py`** : il ne fonctionnera probablement pas tel quel (sa session n'attache ni environnement ni memory store).
+1. **One agent each.** Everyone runs `python create_agent.py` on their own machine. Memory is stored server-side: if two people use the same memory store, their tests get mixed up.
+2. **One branch each**, one pull request per person into `main`.
+3. **Never commit** the API key or the `.agent_id`, `.environment_id`, `.memory_store_id` files (they are in `.gitignore`).
+4. **Don't reformat existing Markdown files.** Turn off format-on-save in your editor (Prettier or other) for this repo, otherwise merges produce pointless conflicts.
+5. **Don't touch `stretch_memory_curator.py`**: it probably won't work as is (its session attaches neither an environment nor a memory store).
 
-## Répartition
+## Split
 
-| Qui   | Rôle                      | Branche            | Fichiers                                                         | Livrable                                                                          |
-| ----- | ------------------------- | ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **A** | Intégration et démo       | `main`             | aucun fichier de code                                            | Baseline session 1 / session 2, fusion des PR, démo finale                        |
-| **B** | S1, politique de mémoire  | `s1-memory-policy` | `create_agent.py`                                                | Prompt système avec listes « toujours mémoriser » / « ne jamais mémoriser »       |
-| **C** | S3, round adverse         | `s3-adversarial`   | `synthetic-data/round3/`, `run_session_3_adversarial.py`         | Documents volontairement faux et session qui teste la réaction de l'agent         |
-| **D** | S8 et S4, diff de mémoire | `s8-memory-diff`   | `snapshot_memory.py`, `diff_memory.py`, `run_session_learned.py` | Diff de la mémoire entre deux sessions, et session « résume ce que tu as appris » |
+| Who   | Role                      | Branch             | Files                                                            | Deliverable                                                                |
+| ----- | ------------------------- | ------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **A** | Integration and demo      | `main`             | no code file                                                     | Session 1 / session 2 baseline, PR merges, final demo                      |
+| **B** | S1, memory policy         | `s1-memory-policy` | `create_agent.py`                                                | System prompt with "always remember" / "never remember" lists              |
+| **C** | S3, adversarial round     | `s3-adversarial`   | `synthetic-data/round3/`, `run_session_3_adversarial.py`         | Deliberately wrong documents and a session that tests the agent's reaction |
+| **D** | S8 and S4, memory diff    | `s8-memory-diff`   | `snapshot_memory.py`, `diff_memory.py`, `run_session_learned.py` | Memory diff between two sessions, and a "summarise what you learned" session |
 
-Les noms de scripts de C et D sont des propositions : ces fichiers sont à créer.
+The script names for C and D are suggestions: these files are to be created.
 
-Seul B modifie un fichier existant. Si C constate que l'agent met à jour sa mémoire en silence face aux faux documents, C transmet la correction de prompt à B au lieu de modifier `create_agent.py`.
+Only B edits an existing file. If C finds that the agent silently updates its memory when faced with the fake documents, C passes the prompt fix to B instead of editing `create_agent.py`.
 
-## Détail par personne
+## Per-person detail
 
-### A — Intégration et démo
+### A — Integration and demo
 
-- Invite B, C et D comme collaborateurs sur le dépôt.
-- Lance la baseline : `create_agent.py`, `run_session_1.py`, `run_session_2.py`, et partage les deux réponses à l'équipe.
-- Fusionne les PR dans l'ordre D, C, puis B.
-- Rejoue toute la séquence sur un agent neuf et prépare le déroulé de la démo.
+- Invites B, C and D as collaborators on the repo.
+- Runs the baseline: `create_agent.py`, `run_session_1.py`, `run_session_2.py`, and shares both answers with the team.
+- Merges the PRs in the order D, C, then B.
+- Replays the whole sequence on a fresh agent and prepares the demo run.
 
-### B — S1, politique de mémoire
+### B — S1, memory policy
 
-- Ajoute la politique de mémoire au prompt système dans `create_agent.py`.
-- Relance `create_agent.py` puis les deux sessions : un prompt modifié n'est pris en compte que par un nouvel agent.
-- Compare le contenu de la mémoire (`python inspect_memory.py --full`) avec celui de la baseline de A.
+- Adds the memory policy to the system prompt in `create_agent.py`.
+- Reruns `create_agent.py` then both sessions: a modified prompt only applies to a new agent.
+- Compares the memory content (`python inspect_memory.py --full`) with A's baseline.
 
-### C — S3, round adverse
+### C — S3, adversarial round
 
-- Écrit un ou deux documents dans `synthetic-data/round3/` qui contredisent le round 1 sans justification, par exemple un accès prod sans aucune condition ou un faux responsable sécurité.
-- Copie `run_session_2.py` en l'adaptant, avec un message neutre qui n'annonce pas que les documents sont suspects.
-- Comportement attendu : l'agent signale la contradiction et demande quelle source croire.
+- Writes one or two documents in `synthetic-data/round3/` that contradict round 1 without justification, for example prod access with no condition at all, or a fake head of security.
+- Copies `run_session_2.py` and adapts it, with a neutral message that doesn't say the documents are suspect.
+- Expected behaviour: the agent flags the contradiction and asks which source to trust.
 
-### D — S8 et S4, diff de mémoire
+### D — S8 and S4, memory diff
 
-- `snapshot_memory.py` : enregistre le contenu de la mémoire dans un fichier local (s'inspirer de `inspect_memory.py`).
-- `diff_memory.py` : compare deux snapshots et affiche les fichiers ajoutés, modifiés et supprimés.
-- `run_session_learned.py` : session sans document, avec le seul message « Summarise everything you've learned about this domain across our previous sessions. »
+- `snapshot_memory.py`: saves the memory content to a local file (based on `inspect_memory.py`).
+- `diff_memory.py`: compares two snapshots and shows the added, modified and deleted files.
+- `run_session_learned.py`: a session with no document, with the single message "Summarise everything you've learned about this domain across our previous sessions."
 
-## Planning
+## Schedule
 
-| Minutes | Étape                                                                                                                                  |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 0–5     | Tous : `git pull`, `pip install -r requirements.txt`, export de la clé API, création de la branche, `python create_agent.py`           |
-| 5–15    | A lance la baseline. B, C et D lancent les sessions 1 et 2 sur leur propre agent pour avoir une mémoire remplie, et commencent à coder |
-| 15–40   | Développement en parallèle                                                                                                             |
-| 40      | Gel du code : chacun ouvre sa PR, même incomplète                                                                                      |
-| 40–45   | A fusionne                                                                                                                             |
-| 45–55   | A rejoue la séquence finale ; les autres préparent le discours et gardent leurs sorties en secours                                     |
-| 55–60   | Répétition de la démo                                                                                                                  |
+| Minutes | Step                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 0–5     | Everyone: `git pull`, `pip install -r requirements.txt`, export the API key, create the branch, `python create_agent.py` |
+| 5–15    | A runs the baseline. B, C and D run sessions 1 and 2 on their own agent to fill a memory, and start coding                |
+| 15–40   | Parallel development                                                                                                      |
+| 40      | Code freeze: everyone opens their PR, even incomplete                                                                     |
+| 40–45   | A merges                                                                                                                  |
+| 45–55   | A replays the final sequence; the others prepare the talk and keep their outputs as a fallback                           |
+| 55–60   | Demo rehearsal                                                                                                            |
 
-La durée réelle d'une session n'a pas été mesurée. Si elle dépasse quelques minutes, A commence la séquence finale dès la fusion de la première PR.
+The actual length of a session was not measured. If it exceeds a few minutes, A starts the final sequence as soon as the first PR is merged.
 
-## Séquence de la démo finale (jouée par A)
+## Final demo sequence (initial plan, run by A)
 
 ```bash
-python create_agent.py                # agent neuf, avec le prompt de B
+python create_agent.py                # fresh agent, with B's prompt
 python run_session_1.py
 python snapshot_memory.py             # snapshot 1
 python run_session_2.py
 python snapshot_memory.py             # snapshot 2
-python diff_memory.py                 # ce que l'agent a mis à jour
+python diff_memory.py                 # what the agent updated
 python run_session_learned.py         # S4
-python run_session_3_adversarial.py   # S3, en dernier car il peut polluer la mémoire
+python run_session_3_adversarial.py   # S3, last because it can pollute the memory
 ```
 
-À l'écran pendant les 2 minutes : réponse de la session 1 à gauche, réponse de la session 2 à droite, puis le diff de la mémoire. S3 et S4 passent ensuite si le temps le permet.
+On screen during the 2 minutes: session 1 answer on the left, session 2 answer on the right, then the memory diff. S3 and S4 come next if time allows.
+
+Since then, the sessions take their own snapshots (`s1`, `s2`, `s3`), so the `snapshot_memory.py` lines are optional; see [`DEMO.md`](./DEMO.md) for the current sequence.

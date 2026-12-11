@@ -17,8 +17,9 @@ Inputs (all in outputs/, each tab appears only if its files exist):
     session3_drunk_N.txt                run_session_3_adversarial.py --lucidity N
     session3_adversarial.txt            run_session_3_adversarial.py
     session_learned.txt                 run_session_learned.py
-    memory_after_sessionK.txt           python inspect_memory.py --full > outputs/memory_after_sessionK.txt
-                                        (after sessions 1, 2 and 3)
+    memory_snapshots/sK.json            taken automatically at the end of sessions 1, 2, 3
+    memory_after_sessionK.txt           optional override:
+                                        python inspect_memory.py --full > outputs/memory_after_sessionK.txt
 
 Usage:
     python build_demo_ui.py             # writes outputs/demo.html
@@ -40,6 +41,9 @@ try:
     import markdown
 except ImportError:
     raise SystemExit("Missing dependency. Run:  pip install -r requirements.txt")
+
+import diff_memory
+from inspect_memory import SNAPSHOT_DIR
 
 
 OUTPUT_DIR = Path("outputs")
@@ -109,6 +113,22 @@ def parse_memory(path: Path) -> dict[str, str] | None:
     return {name: "\n".join(lines).strip() for name, lines in memories.items()}
 
 
+def session_memory(k: int) -> dict[str, str] | None:
+    """Memory after session k: memory_after_sessionK.txt if present, otherwise
+    the sK snapshot the session took, if it belongs to the current store."""
+    text = parse_memory(OUTPUT_DIR / f"memory_after_session{k}.txt")
+    if text is not None:
+        return text
+    snap = SNAPSHOT_DIR / f"s{k}.json"
+    if not snap.exists():
+        return None
+    data = diff_memory.load(snap)
+    store = Path(".memory_store_id")
+    if store.exists() and data["memory_store_id"] != store.read_text().strip():
+        return None  # left over from an earlier agent
+    return {path: content.strip() for path, content in diff_memory.contents(data).items()}
+
+
 def diff_lines(before: str, after: str) -> tuple[str, int, int]:
     """Line diff as HTML. Unchanged lines far from a change are tagged `far`
     so the page can hide them by default. Returns (html, added, removed)."""
@@ -146,8 +166,8 @@ def memory_section(
     the headline counts how many pre-existing files were overwritten instead."""
     if before is None or after is None:
         return (
-            '<p class="empty">No memory snapshots yet. After each session, run '
-            "<code>python inspect_memory.py --full &gt; outputs/memory_after_sessionN.txt</code>.</p>"
+            '<p class="empty">No memory snapshots yet. Sessions 1 and 2 take one automatically '
+            "(<code>outputs/memory_snapshots/s1.json</code>, <code>s2.json</code>).</p>"
         )
     cards = []
     changed_files = total_added = total_removed = overwritten = created = 0
@@ -524,7 +544,7 @@ def build() -> Path:
         p for p in OUTPUT_DIR.glob("*.txt") if p.name not in KNOWN and not p.name.startswith("session3_drunk_")
     )
     question = (s1 or s2 or {}).get("question", "")
-    memory1, memory2, memory3 = (parse_memory(OUTPUT_DIR / f"memory_after_session{k}.txt") for k in (1, 2, 3))
+    memory1, memory2, memory3 = (session_memory(k) for k in (1, 2, 3))
 
     tabs = [
         ("answers", "Answers", answers_section(s1, s2)),

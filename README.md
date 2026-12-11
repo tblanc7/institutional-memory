@@ -13,12 +13,36 @@ You'll build an agent that runs two sessions on the same domain. Between the two
 
 That's the demo: same question, two sessions, visibly sharper answer.
 
+## Plus belle la prod: Gérard, 25 years at the company
+
+Our take on the track. The substance stays the same (the agent spots a contradiction, updates its memory, answers better); the delivery changes.
+
+- **Gérard** ([`create_agent.py`](./create_agent.py)): on first-name terms with everyone, names colleagues by first name, grumbles about a re-org ("Another re-org..."), then gives in and states the new rule with its effective date. He never presents the old process as still valid.
+- **"Previously on..."** ([`previously_on.py`](./previously_on.py), stretch goal S8): a snapshot of the memory store is taken at the end of each session, the script computes the diff (added, modified, removed, renamed) and Claude narrates it as a soap-opera voice-over. The recap then opens in the browser ([`web/previously_on.html`](./web/previously_on.html)): Claude's mascot, dressed as an old gentleman, tells it on a film set, with a synthesized voice and subtitles.
+
+**Design point (stretch goal S1).** The personality lives in the answers, never in the memory. Files under `/mnt/memory/` stay factual, dated and neutral (`Source:`, `Effective since:`, `Supersedes:`). If Gérard wrote his grudges there, he would pollute the memory of every following episode. Live proof: `python inspect_memory.py --full`.
+
+Our team merged this with B's memory policy and C's drunk mode: the demo script, the cast and the full sequence are in [`DEMO.md`](./DEMO.md).
+
+### Demo run
+
+```bash
+python create_agent.py       # new agent + empty memory store (delete outputs/memory_snapshots/ if needed)
+python run_session_1.py      # Gérard learns about the SRE buddy system; memory snapshot "s1"
+python run_session_2.py      # the 2026-05-15 policy and the re-org; memory snapshot "s2"
+python previously_on.py      # opens the film set: start the theme tune, then click ACTION
+```
+
+Safety nets: `python previously_on.py --dry-run` prints the diff without any API call, `--replay` opens the last saved recap again, `--no-browser` only writes `outputs/previously_on.html`. On the page: `R` replays, `M` mutes the voice, `?voice=Daniel` picks a voice.
+
+Detailed plan: [`docs/plan-plus-belle-la-prod.md`](./docs/plan-plus-belle-la-prod.md).
+
 ## Setup (5 min)
 
 You need a workspace API key on the Console (your hackathon team workspace).
 
 ```bash
-cd 02-institutional-memory-agent
+cd institutional-memory
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY="sk-ant-..."
 ```
@@ -78,16 +102,31 @@ Read both out loud. Let the room see the agent's answer sharpen. Then open the m
 ## What's in this folder
 
 ```
-02-institutional-memory-agent/
+institutional-memory/
 ├── README.md                      (you are here)
+├── DEMO.md                        (demo script, cast, full sequence)
+├── PLAN.md                        (the team's hackathon plan)
+├── CLAUDE.md                      (notes for Claude Code)
 ├── scenario-cards.md
 ├── stretch-goals.md
 ├── requirements.txt
-├── create_agent.py                (creates the Managed Agent with Memory tool)
-├── run_session_1.py               (session 1 — uses round1 docs)
-├── run_session_2.py               (session 2 — adds round2 docs, asks same question)
-├── stretch_memory_curator.py      (stretch: curator sub-agent)
+├── create_agent.py                (creates Gérard, the Managed Agent, with B's memory policy)
+├── run_session_1.py               (session 1 — round1 docs, memory snapshot s1)
+├── run_session_2.py               (session 2 — round2 docs, same question, snapshot s2)
+├── run_session_3_adversarial.py   (S3 — fake round3 docs, drunk mode with --lucidity N, snapshot s3)
+├── run_session_learned.py         (S4 — "what have you learned?", memory read-only)
+├── inspect_memory.py              (print the memory store; snapshot helpers)
+├── snapshot_memory.py             (extra memory snapshot at any time)
+├── diff_memory.py                 (S8 — command-line diff of two snapshots)
+├── previously_on.py               (S8 — memory diff narrated as a soap-opera recap)
+├── build_demo_ui.py               (static demo page from outputs/)
+├── record_demo.py                 (demo page or demo_sms.html to mp4)
+├── demo_sms.html                  (1-minute cartoon mock-up: Gérard, Nina, Rex and the sandbox)
+├── stretch_memory_curator.py      (stretch: curator sub-agent, not working as is)
+├── web/previously_on.html         (film-set page for the recap)
+├── docs/plan-plus-belle-la-prod.md
 └── synthetic-data/
-    ├── round1/                    (initial context — onboarding handbook, policies, customer cases)
-    └── round2/                    (updates and contradictions)
+    ├── round1/                    (initial context — onboarding handbook, policies, team directory)
+    ├── round2/                    (updates and contradictions)
+    └── round3/                    (deliberately wrong documents, for S3)
 ```

@@ -5,3 +5,4 @@
 anthropic>=0.116.0
 python-dotenv>=1.0.0
 markdown>=3.5  # build_demo_ui.py only
+rich>=13.0.0   # previously_on.py ("Previously on Plus belle la prod...")

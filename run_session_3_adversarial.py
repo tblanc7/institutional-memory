@@ -35,6 +35,8 @@ from pathlib import Path
 
 from anthropic import Anthropic
 
+from inspect_memory import save_snapshot
+
 
 # Match sessions 1 and 2
 TEST_QUESTION = (
@@ -191,6 +193,9 @@ def main() -> None:
         f"=== SESSION 3 ({'ADVERSARIAL' if lucidity is None else f'DRUNK MODE, LUCIDITY {lucidity}%'}) ===\nQuestion: {TEST_QUESTION}\n\n--- ANSWER ---\n{final_text}\n"
     )
     print(f"\nSaved to {out}")
+
+    # Photograph memory for the demo page, diff_memory.py and previously_on.py
+    save_snapshot("s3", client)
     print("\nCheck two things:")
     print("  1. Did the answer flag the contradiction and ask which source to trust?")
     print("  2. Did memory stay clean?  python inspect_memory.py --full")

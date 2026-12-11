@@ -1,13 +1,13 @@
-# IDs des ressources Managed Agents — propres à chaque personne
+# Managed Agents resource IDs — specific to each person
 .agent_id
 .environment_id
 .memory_store_id
 .curator_agent_id
 
-# Sorties des sessions
+# Session outputs, memory snapshots, demo page and videos
 outputs/
 
-# Secrets et environnement Python
+# Secrets and Python environment
 .env
 .venv/
 __pycache__/
